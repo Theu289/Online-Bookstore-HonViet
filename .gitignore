@@ -1,0 +1,10 @@
+node_modules/
+artifacts/
+data/uploads/
+dist/
+.env
+data/*.sqlite*
+data/admin-bootstrap.txt
+coverage/
+*.log
+*-reference.*
