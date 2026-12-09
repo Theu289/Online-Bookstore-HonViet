@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 const db = openDatabase();
 initializeDatabase(db);
 const port = Number(process.env.PORT || 3001);
-const host = process.env.HOST || '127.0.0.1';
+const host = '0.0.0.0';
 const server = createApp(db).listen(port, host, () =>
   console.log(`Bookstore API: http://${host}:${port}`),
 );

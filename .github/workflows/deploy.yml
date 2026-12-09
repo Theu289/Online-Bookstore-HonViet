@@ -1,0 +1,50 @@
+name: Deploy
+
+# Tự động triển khai khi merge vào main hoặc khi gắn tag phiên bản (v*)
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Triển khai lên Railway
+        run: railway up --service "${{ vars.RAILWAY_SERVICE }}" --ci
+
+  smoke-test:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kiểm tra sức khỏe sau deploy
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "${{ vars.APP_URL }}/api/health"; then
+              echo "Deploy thành công"; exit 0
+            fi
+            echo "Chưa sẵn sàng, thử lại sau 20s ($i/6)"; sleep 20
+          done
+          echo "Health check thất bại - cần rollback về tag trước"; exit 1
